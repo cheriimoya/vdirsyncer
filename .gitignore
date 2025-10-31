@@ -1,4 +1,5 @@
 *.pyc
+/localstore
 __pycache__
 htmlcov
 .coverage
@@ -15,3 +16,7 @@ docs/_build/
 vdirsyncer/version.py
 .hypothesis
 coverage.xml
+localStore/
+status/
+.direnv
+config
