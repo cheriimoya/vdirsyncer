@@ -16,6 +16,7 @@ import contextlib
 import itertools
 import logging
 
+from vdirsyncer.exceptions import ServerManagedItem
 from vdirsyncer.exceptions import UserError
 from vdirsyncer.storage.base import Storage
 from vdirsyncer.utils import uniq
@@ -214,7 +215,15 @@ class Upload(Action):
             sync_logger.info(
                 f"Copying (uploading) item {self.ident} to {self.dest.storage}"
             )
-            href, etag = await self.dest.storage.upload(self.item)
+            try:
+                href, etag = await self.dest.storage.upload(self.item)
+            except ServerManagedItem as e:
+                sync_logger.info(f"Skipping {self.ident}: {e}")
+                # Roll back the new_status row that prepare_new_status created
+                # for the A side (it has hash_b=NULL which would fail the NOT
+                # NULL constraint on commit if left in place).
+                a.status.parent.rollback(self.ident)
+                return
             assert href is not None
 
         self.dest.status.insert_ident(
